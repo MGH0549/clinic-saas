@@ -1,0 +1,21 @@
+{
+  "index": "/index.html",
+  "assetGroups": [
+    {
+      "name": "shell",
+      "installMode": "prefetch",
+      "resources": {
+        "files": ["/index.html", "/index.csr.html", "/*.css", "/*.js", "/media/**", "/assets/**"]
+      }
+    }
+  ],
+  "navigationUrls": [
+    "/**",
+    "!/**/*.*",
+    "!/v1/**",
+    "!/a/**",
+    "!/o/**",
+    "!/appointments/**",
+    "!/waitlist-offers/**"
+  ]
+}

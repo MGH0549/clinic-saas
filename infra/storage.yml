@@ -1,0 +1,10 @@
+services:
+  storage:
+    image: rustfs/rustfs@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:?}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:?}
+    volumes: ["objects:/data"]
+    ports: ["127.0.0.1:${STORAGE_PORT:?}:9000"]
+volumes:
+  objects:

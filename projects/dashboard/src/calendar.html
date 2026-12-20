@@ -1,0 +1,327 @@
+<section class="section">
+  <div class="row filters">
+    <h1>{{ list ? t('appointments') : l.fmt(day()) }}</h1>
+    <button [class]="day() === today ? 'chip green' : 'link'" (click)="change(0)">
+      {{ t('today') }}
+    </button>
+    <button (click)="change(-1)">{{ t('prev') }}</button><button (click)="change(1)">
+      {{ t('next') }}
+    </button>
+    <input
+      type="search"
+      [attr.aria-label]="t('search')"
+      [placeholder]="t('search')"
+      (input)="term.set($any($event.target).value)"
+    />
+    <button class="primary" [disabled]="!net.online()" (click)="open()">
+      + {{ t('newBooking') }}
+    </button>
+  </div>
+  <div class="row">
+    <input
+      type="date"
+      [attr.aria-label]="t('date')"
+      [value]="day()"
+      (change)="day.set($any($event.target).value || today); refresh()"
+    />
+    <select
+      [attr.aria-label]="t('doctor')"
+      [value]="doctor()"
+      (change)="doctor.set($any($event.target).value)"
+    >
+      @if (!week()) {
+        <option value="">{{ t('doctors') }}</option>
+      }
+      @for (d of docs(); track d.id) {
+        <option [value]="d.id">{{ d.display_name }}</option>
+      }
+    </select>
+    @if (!list) {
+      <div class="toggle">
+        <button [class.on]="!week()" (click)="toggle(false)">{{ t('day') }}</button><button
+          [class.on]="week()"
+          (click)="toggle(true)"
+        >
+          {{ t('week') }}
+        </button>
+      </div>
+    } @else {
+      <select [attr.aria-label]="t('status')" (change)="status.set($any($event.target).value)">
+        <option value="">{{ t('all') }}</option>
+        @for (
+          k of [
+            'booked',
+            'confirmed',
+            'arrived',
+            'in_visit',
+            'completed',
+            'no_show',
+            'cancelled',
+            'held',
+          ];
+          track k
+        ) {
+          <option [value]="k">{{ t(k) }}</option>
+        }
+      </select>
+    }
+  </div>
+  <ui-state [busy]="busy()" [error]="error()" [notice]="notice()" />
+  <div class="split">
+    <div class="grow card flush">
+      @if (list) {
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                @for (k of ['time', 'patient', 'doctor', 'service', 'status']; track k) {
+                  <th>{{ t(k) }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (a of results(); track a.id) {
+                <tr>
+                  <td>{{ l.clock(a.starts_at) }}</td>
+                  <td>
+                    <button class="link" (click)="choose(a)">{{ a.full_name || t('held') }}</button>
+                  </td>
+                  <td>{{ doc(a.doctor_id) }}</td>
+                  <td>{{ svc(a.service_id) }}</td>
+                  <td>
+                    <span [class]="'chip ' + a.status">{{ t(a.status) }}</span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (!results().length) {
+          <div class="empty">{{ t('empty') }}</div>
+        }
+      } @else if (columns().length) {
+        <div class="scroll schedule">
+          <div
+            class="board"
+            [style.grid-template-columns]="
+              '60px repeat(' + columns().length + ',minmax(154px,1fr))'
+            "
+          >
+            <div class="dh"></div>
+            @for (c of columns(); track c.d + c.doc.id) {
+              <div class="dh">
+                <b>{{
+                  week() ? l.fmt(c.d, { weekday: 'short', day: 'numeric' }) : c.doc.display_name
+                }}</b><br /><small>{{ c.items.length }} {{ t('dayCount') }}</small>
+              </div>
+            }
+            <div>
+              @for (h of hours(); track h) {
+                <div class="tm">{{ hour(h) }}</div>
+              }
+            </div>
+            @for (c of columns(); track c.d + c.doc.id) {
+              <div class="column">
+                @for (h of hours(); track h) {
+                  <div class="hour">
+                    @for (m of [0, 15, 30, 45]; track m) {
+                      <button
+                        class="quarter"
+                        [attr.aria-label]="c.doc.display_name + ' ' + h + ':' + m"
+                        (click)="open(c.doc, c.d, h * 60 + m)"
+                      ></button>
+                    }
+                  </div>
+                }
+                @for (a of c.items; track a.id) {
+                  <button
+                    [class]="'ap ' + a.status"
+                    [class.selected]="a.id === selected()?.id"
+                    [style.inset-block-start.px]="top(a.starts_at)"
+                    [style.height.px]="height(a)"
+                    (click)="choose(a)"
+                    [title]="t(a.status) + ' · ' + l.clock(a.starts_at)"
+                  >
+                    {{ a.full_name || t('held') }} · {{ svc(a.service_id)
+                    }}<small>{{ t(a.status) }}</small>
+                  </button>
+                }
+                @if (c.d === today && top(now()) > 0) {
+                  <i class="now" [style.inset-block-start.px]="top(now())"></i>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      } @else {
+        <div class="empty">
+          {{ t('empty') }}
+          @if (can('admin')) {
+            <a routerLink="/settings/doctors">{{ t('doctors') }}</a>
+          }
+        </div>
+      }
+    </div>
+    @if (panel()) {
+      <aside class="card drawer col">
+        <header class="between">
+          {{
+            t(
+              panel() === 'new'
+                ? 'newBooking'
+                : panel() === 'move'
+                  ? 'reschedule'
+                  : 'bookingDetails'
+            )
+          }}<button class="link" [attr.aria-label]="t('close')" (click)="panel.set('')">×</button>
+        </header>
+        @if (panel() === 'detail') {
+          @if (selected(); as a) {
+            <div>
+              <a [routerLink]="['/patients', a.patient_id]" class="title">{{ a.full_name }}</a>
+              <div class="mu" dir="ltr">{{ a.phone_e164 }}</div>
+            </div>
+            <div>
+              <span [class]="'chip ' + a.status">{{ t(a.status) }}</span>
+            </div>
+            <div class="between">
+              <span>{{ t('doctor') }}</span
+              >{{ doc(a.doctor_id) }}
+            </div>
+            <div class="between">
+              <span>{{ t('time') }}</span>{{ l.clock(a.starts_at) }} – {{ l.clock(a.ends_at) }}
+            </div>
+            <div class="between">
+              <span>{{ t('service') }}</span
+              >{{ svc(a.service_id) }}
+            </div>
+            <div class="between">
+              <span>{{ t('source') }}</span>{{ t(a.source === 'phone' ? 'phoneSource' : a.source) }}
+            </div>
+            @if (a.reason) {
+              <p>{{ a.reason }}</p>
+            }
+            @for (to of states[a.status]; track to) {
+              <button
+                [disabled]="busy() || !net.online()"
+                [class]="$first ? 'primary' : to === 'cancelled' ? 'danger link' : ''"
+                (click)="transition(to)"
+              >
+                {{
+                  t(
+                    to === 'arrived'
+                      ? 'arrive'
+                      : to === 'in_visit'
+                        ? 'start'
+                        : to === 'completed'
+                          ? 'finish'
+                          : to === 'cancelled'
+                            ? 'cancelBooking'
+                            : to === 'confirmed'
+                              ? 'confirm'
+                              : to
+                  )
+                }}
+              </button>
+            }
+            @if (['confirmed', 'booked'].includes(a.status)) {
+              @if (can('billing')) {
+                <button [disabled]="!net.online() || busy()" (click)="remind(a.id)">
+                  {{ t('appointment_reminder_now') }}
+                </button>
+              }
+              <button (click)="open(undefined, day(), undefined, true)">
+                {{ t('reschedule') }}
+              </button>
+            }
+            @if (a.patient_id) {
+              <a class="btn" [routerLink]="['/patients', a.patient_id]">{{ t('file') }}</a>
+            }
+          }
+        } @else {
+          <form [formGroup]="form" (ngSubmit)="save()" class="col">
+            @if (panel() === 'new') {
+              @if (existing(); as p) {
+                <button type="button" (click)="existing.set(null)">{{ p.full_name }} ×</button>
+              } @else {
+                <button type="button" (click)="fresh.set(!fresh()); matches.set([])">
+                  {{ t(fresh() ? 'existing' : 'addPatient') }}
+                </button>
+                @if (fresh()) {
+                  <label
+                    >{{ t('name')
+                    }}<input
+                      formControlName="name"
+                      (input)="search(form.controls.name.value)" /></label
+                  ><label
+                    >{{ t('phone')
+                    }}<input
+                      type="tel"
+                      formControlName="phone"
+                      (input)="search(form.controls.phone.value)"
+                  /></label>
+                } @else {
+                  <input
+                    [placeholder]="t('search')"
+                    [attr.aria-label]="t('search')"
+                    (input)="search($any($event.target).value)"
+                  />
+                }
+                @if (matches().length && fresh()) {
+                  <small>{{ t('duplicate') }}</small>
+                }
+                @for (p of matches(); track p.id) {
+                  <button type="button" (click)="selectPatient(p)">
+                    {{ p.full_name }} · {{ p.phone_e164 }}
+                  </button>
+                }
+              }
+              <label
+                >{{ t('doctor')
+                }}<select formControlName="doctor" (change)="times()">
+                  @for (d of docs(); track d.id) {
+                    <option [value]="d.id">{{ d.display_name }}</option>
+                  }
+                </select></label
+              >
+              <label
+                >{{ t('service')
+                }}<select formControlName="service" (change)="times()">
+                  @for (s of allowed(); track s.id) {
+                    <option [value]="s.id">{{ serviceName(s) }}</option>
+                  }
+                </select></label
+              >
+              <label
+                >{{ t('source')
+                }}<select formControlName="source">
+                  @for (k of ['phone', 'reception', 'walk_in']; track k) {
+                    <option [value]="k">{{ t(k === 'phone' ? 'phoneSource' : k) }}</option>
+                  }
+                </select></label
+              >
+            }
+            <label
+              >{{ t('date')
+              }}<input type="date" [min]="today" formControlName="date" (change)="times()"
+            /></label>
+            <label
+              >{{ t('time')
+              }}<select formControlName="time">
+                @for (s of slots(); track s.startsAt) {
+                  <option [value]="s.startsAt">{{ l.clock(s.startsAt) }}</option>
+                }
+              </select></label
+            >
+            @if (!slots().length) {
+              <small>{{ t('noTimes') }}</small>
+            }
+            <button class="primary" [disabled]="!net.online() || busy() || !slots().length">
+              {{ t('save') }}
+            </button>
+          </form>
+        }
+      </aside>
+    }
+  </div>
+</section>

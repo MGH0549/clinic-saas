@@ -1,0 +1,252 @@
+{
+  "version": 1,
+  "cli": {
+    "analytics": false
+  },
+  "projects": {
+    "public-booking": {
+      "projectType": "application",
+      "root": "projects/public-booking",
+      "sourceRoot": "projects/public-booking/src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "outputPath": "dist/public-booking",
+            "index": "projects/public-booking/src/index.html",
+            "browser": "projects/public-booking/src/main.ts",
+            "tsConfig": "projects/public-booking/tsconfig.json",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "projects/shared-ui/assets",
+                "output": "assets"
+              },
+              {
+                "glob": "*.json",
+                "input": "projects/public-booking/src",
+                "output": "/"
+              }
+            ],
+            "styles": ["projects/shared-ui/styles.scss", "projects/public-booking/src/styles.css"],
+            "optimization": {
+              "scripts": true,
+              "styles": {
+                "minify": true,
+                "inlineCritical": false
+              },
+              "fonts": false
+            },
+            "outputHashing": "all",
+            "serviceWorker": "projects/ngsw-config.json",
+            "budgets": [
+              {
+                "type": "initial",
+                "maximumWarning": "650kB",
+                "maximumError": "1MB"
+              }
+            ],
+            "server": "projects/public-booking/src/main.server.ts",
+            "ssr": {
+              "entry": "projects/public-booking/src/server.ts"
+            },
+            "outputMode": "server"
+          }
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "buildTarget": "public-booking:build",
+            "port": 4201,
+            "proxyConfig": "projects/proxy.json"
+          }
+        }
+      }
+    },
+    "dashboard": {
+      "projectType": "application",
+      "root": "projects/dashboard",
+      "sourceRoot": "projects/dashboard/src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "outputPath": "dist/dashboard",
+            "allowedCommonJsDependencies": ["qrcode"],
+            "index": "projects/dashboard/src/index.html",
+            "browser": "projects/dashboard/src/main.ts",
+            "tsConfig": "projects/dashboard/tsconfig.json",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "projects/shared-ui/assets",
+                "output": "assets"
+              },
+              {
+                "glob": "*.json",
+                "input": "projects/dashboard/src",
+                "output": "/"
+              }
+            ],
+            "styles": ["projects/shared-ui/styles.scss", "projects/dashboard/src/styles.css"],
+            "optimization": {
+              "scripts": true,
+              "styles": {
+                "minify": true,
+                "inlineCritical": false
+              },
+              "fonts": false
+            },
+            "outputHashing": "all",
+            "serviceWorker": "projects/ngsw-config.json",
+            "budgets": [
+              {
+                "type": "initial",
+                "maximumWarning": "850kB",
+                "maximumError": "1MB"
+              }
+            ]
+          }
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "buildTarget": "dashboard:build",
+            "port": 4200,
+            "proxyConfig": "projects/proxy.json"
+          }
+        }
+      }
+    },
+    "shared-ui": {
+      "projectType": "library",
+      "root": "projects/shared-ui",
+      "sourceRoot": "projects/shared-ui"
+    },
+    "shared-data": {
+      "projectType": "library",
+      "root": "projects/shared-data",
+      "sourceRoot": "projects/shared-data"
+    },
+    "marketing": {
+      "projectType": "application",
+      "root": "projects/marketing",
+      "sourceRoot": "projects/marketing/src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "outputPath": "dist/marketing",
+            "index": "projects/marketing/src/index.html",
+            "browser": "projects/marketing/src/main.ts",
+            "tsConfig": "projects/marketing/tsconfig.json",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "projects/shared-ui/assets",
+                "output": "assets"
+              },
+              {
+                "glob": "*.json",
+                "input": "projects/marketing/src",
+                "output": "/"
+              }
+            ],
+            "styles": [
+              "projects/shared-ui/styles.scss",
+              "projects/public-booking/src/styles.css",
+              "projects/marketing/src/styles.css"
+            ],
+            "optimization": {
+              "scripts": true,
+              "styles": {
+                "minify": true,
+                "inlineCritical": false
+              },
+              "fonts": false
+            },
+            "outputHashing": "all",
+            "budgets": [
+              {
+                "type": "initial",
+                "maximumWarning": "650kB",
+                "maximumError": "1MB"
+              }
+            ],
+            "server": "projects/marketing/src/main.server.ts",
+            "ssr": {
+              "entry": "projects/marketing/src/server.ts"
+            },
+            "outputMode": "server"
+          }
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "buildTarget": "marketing:build",
+            "port": 4202,
+            "proxyConfig": "projects/proxy.json"
+          }
+        }
+      }
+    },
+    "owner-console": {
+      "projectType": "application",
+      "root": "projects/owner-console",
+      "sourceRoot": "projects/owner-console/src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "outputPath": "dist/owner-console",
+            "allowedCommonJsDependencies": ["qrcode"],
+            "index": "projects/owner-console/src/index.html",
+            "browser": "projects/owner-console/src/main.ts",
+            "tsConfig": "projects/owner-console/tsconfig.json",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "projects/shared-ui/assets",
+                "output": "assets"
+              },
+              {
+                "glob": "*.json",
+                "input": "projects/owner-console/src",
+                "output": "/"
+              }
+            ],
+            "styles": [
+              "projects/shared-ui/styles.scss",
+              "projects/dashboard/src/styles.css",
+              "projects/owner-console/src/styles.css"
+            ],
+            "optimization": {
+              "scripts": true,
+              "styles": {
+                "minify": true,
+                "inlineCritical": false
+              },
+              "fonts": false
+            },
+            "outputHashing": "all",
+            "budgets": [
+              {
+                "type": "initial",
+                "maximumWarning": "850kB",
+                "maximumError": "1MB"
+              }
+            ]
+          }
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "buildTarget": "owner-console:build",
+            "port": 4203,
+            "proxyConfig": "projects/proxy.json"
+          }
+        }
+      }
+    }
+  }
+}

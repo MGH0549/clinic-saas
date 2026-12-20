@@ -1,0 +1,172 @@
+@if(page){
+<main class="wrap block col">
+  <ui-brand /><ui-lang />
+  <h1>{{t(page)}}</h1>
+  <p>{{t(page==='terms'?'termsBody':'leadPrivacy')}}</p>
+  <a href="/#demo">{{t('contactUs')}}</a>
+</main>
+}@else{
+<header class="wrap row site">
+  <ui-brand class="grow" />
+  <nav class="row">
+    @for (k of ['features','how','pricing','faq']; track k) {
+    <a [href]="'#' + k">{{ t(k) }}</a>
+    }
+  </nav>
+  <ui-lang /><a class="btn" [href]="cfg.dashboardBase + '/login'">{{ t('login') }}</a
+  ><a class="primary btn desktop" href="#demo">{{ t('startTrial') }}</a>
+</header>
+<section class="hero">
+  <div class="wrap heroGrid">
+    <div class="col pitch">
+      <b class="chip green">{{ t('private') }}</b>
+      <h1>{{ t('pitch') }}</h1>
+      <p>{{ t('pitchHint') }}</p>
+      <div class="row">
+        <a class="btn primary" href="#demo">{{ t('startTrial') }}</a
+        ><a class="btn" href="#demo">{{ t('bookDemo') }}</a>
+      </div>
+      <small>{{t('guide')}}</small>
+    </div>
+    <div class="preview col">
+      <div class="card col">
+        <b>{{ t('demoName') }}</b>
+        <div class="row">
+          @for (n of [1, 2, 3]; track n) {
+          <span [class]="n === 1 ? 'chip green' : 'chip grey'"
+            >{{ l.fmt(plus(l.today(), n), { weekday: 'long', day: 'numeric' }) }}</span
+          >
+          }
+        </div>
+        <div class="row">
+          @for (h of ['10:00', '11:30', '12:00']; track h) {
+          <a href="#demo" class="btn grow" [class.primary]="h === '11:30'">{{ h }}</a>
+          }
+        </div>
+      </div>
+      <div class="card reminder col">
+        <span>{{ t('reminderDemo') }}</span>
+        <div class="row">
+          <b class="chip grow green">{{ t('confirm') }}</b
+          ><b class="chip grow red">{{ t('cancel') }}</b>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="wrap block" id="how">
+  <h2>{{ t('how') }}</h2>
+  <div class="grid">
+    @for (k of ['share', 'quick', 'auto']; track k) {
+    <article class="card col">
+      <b class="avatar">{{ $index + 1 }}</b>
+      <h3>{{ t(k === 'share' ? 'shareLink' : k) }}</h3>
+      <p class="mu">{{ t(k + 'Hint') }}</p>
+    </article>
+    }
+  </div>
+</section>
+<section class="white">
+  <div class="wrap block" id="features">
+    <h2>{{ t('allTools') }}</h2>
+    <div class="grid">
+      @for ( k of ['booking','messages','waitlist','patients','invoices','queue','arabic','audit'];
+      track k ) {
+      <article class="card col">
+        <h3>{{ t(k) }}</h3>
+        <p class="mu">{{ t(k + 'Hint') }}</p>
+      </article>
+      }
+    </div>
+  </div>
+</section>
+<section class="wrap block" id="pricing">
+  <h2>{{t('pricing')}}</h2>
+  <p>{{t('choosePlan')}}</p>
+  <div class="grid">
+    @for(p of plans;track p.id){
+    <article class="card col" [class.best]="$index===1">
+      <div class="between">
+        <h3>{{l.lang()==='ar'?p.name_ar:p.name_en}}</h3>
+        @if($index===1){<span class="chip green">{{t('recommended')}}</span>}
+      </div>
+      <strong>{{l.money(p.price_cents)}} <small>/ {{t('monthly')}}</small></strong>
+      <span>{{t('doctors')}} · {{p.included_doctors}}</span
+      ><span>{{t('whatsapp')}} · {{p.included_messages}}</span> @for(k of features;track
+      k){@if(p.features[k]){<span>＋ {{t(k)}}</span>}}
+      <a class="btn" [class.primary]="$index===1" href="#demo">{{t('startTrial')}}</a>
+    </article>
+    }@empty{<a href="#demo">{{t('contactUs')}}</a>}
+  </div>
+</section>
+<section class="wrap block" id="faq">
+  <h2>{{ t('faq') }}</h2>
+  @for (k of ['noAccount', 'excelFaq', 'safeFaq']; track k) {
+  <details class="line">
+    <summary>{{ t(k) }}</summary>
+    <p class="mu">{{ t(k + 'Hint') }}</p>
+  </details>
+  }
+</section>
+
+<section class="white" id="demo">
+  <div class="wrap block heroGrid">
+    <article class="col">
+      <h2>{{t('bookDemo')}}</h2>
+      <p>{{t('demoDetails')}}</p>
+      @for(b of ['benefit1','benefit2','benefit3'];track b){<span>＋ {{t(b)}}</span>}<a [href]="wa"
+        >{{t('whatsapp')}}</a
+      >
+    </article>
+    @if(result();as r){
+    <article role="status" class="card col">
+      <h2>{{t('thanks')}}</h2>
+      <p>{{t('contactSoon')}}</p>
+      @for(k of fields;track k){<span>{{t(k)}} · <bdi>{{r[k]}}</bdi></span
+      >}
+    </article>
+    } @else{
+    <form
+      #lead
+      novalidate
+      class="card col"
+      [class.checked]="attempted()"
+      (submit)="$event.preventDefault();send(lead)"
+    >
+      <input hidden name="website" tabindex="-1" autocomplete="off" />
+      @for(k of fields;track k){<label
+        >{{t(k)}} @if(options[k]){<select required [name]="k">
+          <option value="">—</option>
+          @for(o of options[k];track o){
+          <option [value]="o">{{k==='doctors_range'?o:t(o)}}</option>
+          }</select
+        >} @else if(k==='phone'){<input
+          type="tel"
+          name="phone"
+          dir="ltr"
+          pattern="(?:\+?20|0)1[0125][0-9]{8}"
+          required
+        />} @else{<input [name]="k" required maxlength="100" pattern=".*\S.*" />}
+        <small class="warn">{{t(k==='phone'?'validPhone':'required')}}</small></label
+      >}
+      <label class="row"
+        ><input name="consent" type="checkbox" required />{{t('leadConsent')}}<small class="warn"
+          >{{t('required')}}</small
+        ></label
+      >
+      @if(error()){
+      <p role="alert">{{t('NETWORK')}} <a [href]="wa">{{t('whatsapp')}}</a></p>
+      }
+      <button class="primary" [disabled]="busy()" [attr.aria-busy]="busy()">
+        @if(busy()){<span class="spinner"></span
+        >}{{t(busy()?'loading':error()?'retry':'sendLead')}}</button
+      ><small>{{t('contactSoon')}}</small>
+    </form>
+    }
+  </div>
+</section>
+}
+<footer class="wrap block row">
+  <a class="grow" href="/">© {{t('brand')}}</a><a href="/privacy">{{t('privacy')}}</a
+  ><a href="/terms">{{t('terms')}}</a><a href="/#demo">{{t('contactUs')}}</a>
+</footer>

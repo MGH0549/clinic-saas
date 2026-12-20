@@ -1,0 +1,265 @@
+<section class="section noprint">
+  <ui-state [busy]="busy()" [error]="error()" [notice]="notice()" />
+  @if (mode === 'reports') {
+    <div class="row">
+      <h1 class="grow">{{ t('reports') }}</h1>
+      <label>{{ t('from') }}<input type="date" [formControl]="from" /></label
+      ><label>{{ t('to') }}<input type="date" [formControl]="to" /></label
+      ><button (click)="reload()">{{ t('apply') }}</button>
+    </div>
+    @if (stats(); as s) {
+      <div class="grid">
+        <div class="card">
+          {{ t('revenue') }}<b class="stat">{{ money(s.revenue_cents) }}</b>
+        </div>
+        <div class="card">
+          {{ t('appointments') }}<b class="stat">{{ count() }}</b>
+        </div>
+        <div class="card">
+          {{ t('absent') }}<b class="stat">{{ (s.no_show_rate * 100).toFixed(1) }}%</b>
+        </div>
+      </div>
+      <div class="card col">
+        <h2>{{ t('source') }}</h2>
+        @for (e of sources(); track e[0]) {
+          <div class="between">
+            <span>{{ t(e[0] === 'phone' ? 'phoneSource' : e[0]) }}</span><b>{{ e[1] }}</b>
+          </div>
+          <div class="bar" [style.width.%]="(e[1] * 100) / count()"></div>
+        } @empty {
+          <p class="mu">{{ t('empty') }}</p>
+        }
+      </div>
+      <div class="card col">
+        <h2>{{ t('byStatus') }}</h2>
+        @for (e of entries(); track e[0]) {
+          <div class="between">
+            <span [class]="'chip ' + e[0]">{{ t(e[0]) }}</span><b>{{ e[1] }}</b>
+          </div>
+          <div class="bar" [style.width.%]="(e[1] * 100) / count()"></div>
+        } @empty {
+          <p>{{ t('empty') }}</p>
+        }
+      </div>
+    }
+  } @else if (mode === 'closing') {
+    @if (day(); as d) {
+      <div class="between">
+        <h1>{{ t('closing') }} · {{ l.fmt(today) }}</h1>
+        @if (d.closed_at) {
+          <span class="chip green">{{ t('DAY_CLOSED') }}</span>
+          @if (can('admin')) {
+            <button (click)="act('reopen')" [disabled]="busy() || !net.online()">
+              {{ t('reopen') }}
+            </button>
+          }
+        } @else {
+          <button class="primary" (click)="act('close')" [disabled]="busy() || !net.online()">
+            {{ t('closeDay') }}
+          </button>
+        }
+      </div>
+      <div class="grid">
+        @for (k of ['collected', 'expenses', 'net']; track k) {
+          <div class="card">
+            {{ t(k) }}<b class="stat">{{ money(d.totals[k]) }}</b>
+          </div>
+        }
+      </div>
+      <div class="grid">
+        <section class="card col">
+          <h2>{{ t('method') }}</h2>
+          @for (k of methods; track k) {
+            <div class="line between">
+              {{ t(k) }}<b>{{ money(d.totals[k]) }}</b>
+            </div>
+          }
+        </section>
+        <section class="card col">
+          <h2>{{ t('expenses') }}</h2>
+          @for (x of expenses(); track x.id) {
+            <div class="line between">
+              {{ x.category }}<b>{{ money(x.amount_cents) }}</b>
+            </div>
+          }
+          @if (!d.closed_at) {
+            <div class="fields">
+              <label>{{ t('category') }}<input [formControl]="category" /></label
+              ><label>{{ t('amount') }}<input inputmode="decimal" [formControl]="amount" /></label>
+            </div>
+            <button (click)="act('expenses')" [disabled]="busy() || !net.online()">
+              + {{ t('expense') }}
+            </button>
+          }
+        </section>
+      </div>
+    }
+  } @else if (!id) {
+    <header class="between">
+      <h1>{{ t('invoices') }}</h1>
+      @if (!day()?.closed_at) {
+        <a routerLink="/billing/invoices/new" class="btn primary">+ {{ t('newInvoice') }}</a>
+      }
+    </header>
+    <div class="card scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ t('invoice') }}</th>
+            <th>{{ t('status') }}</th>
+            <th>{{ t('total') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (i of invoices(); track i.id) {
+            <tr>
+              <td>
+                <a [routerLink]="['/billing/invoices', i.id]"
+                  >{{ t('invoice') }} {{ i.number || i.id.slice(0, 6) }}</a
+                >
+              </td>
+              <td>
+                <span [class]="'chip ' + i.status">{{ t(i.status) }}</span>
+              </td>
+              <td>{{ money(i.total_cents) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (!invoices().length) {
+        <p class="empty">{{ t('empty') }}</p>
+      }
+    </div>
+  } @else if (id === 'new') {
+    <h1>{{ t('newInvoice') }}</h1>
+    <section class="card col">
+      @if (person(); as p) {
+        <button (click)="person.set(null)">{{ p.full_name }} ×</button>
+      } @else {
+        <input
+          [placeholder]="t('search')"
+          [attr.aria-label]="t('search')"
+          (input)="search($any($event.target).value)"
+        />
+        @for (patient of patients(); track patient.id) {
+          <button (click)="person.set(patient)">
+            {{ patient.full_name }} · {{ patient.phone_e164 }}
+          </button>
+        }
+      }
+      @for (i of items.controls; track i) {
+        <div class="fields" [formGroup]="i">
+          <label>{{ t('description') }}<input formControlName="description" /></label
+          ><label>{{ t('qty') }}<input type="number" min="1" formControlName="qty" /></label
+          ><label>{{ t('price') }}<input formControlName="price" inputmode="decimal" /></label
+          ><button class="link danger" (click)="items.removeAt($index)">{{ t('delete') }}</button>
+        </div>
+      }
+      <button (click)="items.push(line())">+ {{ t('addItem') }}</button>
+      <div class="between">
+        {{ t('subtotal') }} {{ money(subtotal)
+        }}<label>{{ t('discount') }}<input [formControl]="discount" inputmode="decimal" /></label
+        ><strong>{{ t('total') }} {{ money(total) }}</strong>
+      </div>
+      <button
+        class="primary"
+        (click)="create()"
+        [disabled]="busy() || !net.online() || !!day()?.closed_at"
+      >
+        {{ t('save') }}
+      </button>
+    </section>
+  } @else if (invoice(); as i) {
+    <header class="row">
+      <h1>{{ t('invoice') }} {{ i.number }} · {{ person()?.full_name }}</h1>
+      <span [class]="'chip ' + i.status">{{ t(i.status) }}</span>
+      <div class="grow"></div>
+      <button (click)="print()">{{ t('receipt') }}</button>
+    </header>
+    <div class="split">
+      <section class="card grow scroll">
+        <table>
+          <thead>
+            <tr>
+              @for (k of ['description', 'qty', 'price', 'total']; track k) {
+                <th>{{ t(k) }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (x of i.items; track x.id) {
+              <tr>
+                <td>{{ x.description }}</td>
+                <td>{{ x.qty }}</td>
+                <td>{{ money(x.unit_price_cents) }}</td>
+                <td>{{ money(x.unit_price_cents * x.qty) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <div class="line between">
+          {{ t('subtotal') }}<b>{{ money(i.subtotal_cents) }}</b>
+        </div>
+        <div class="line between">
+          {{ t('discount') }}<b>{{ money(i.discount_cents) }}</b>
+        </div>
+        <div class="line between">
+          {{ t('total') }}<b>{{ money(i.total_cents) }}</b>
+        </div>
+        <div class="line between">
+          {{ t('collected') }}<b>{{ money(paid()) }}</b>
+        </div>
+        <div class="line between">
+          {{ t('balance') }}<strong class="big">{{ money(i.total_cents - paid()) }}</strong>
+        </div>
+      </section>
+      @if (!day()?.closed_at && i.status !== 'void') {
+        <fieldset class="card col drawer" [disabled]="busy() || !net.online()">
+          @if (i.status === 'draft') {
+            <button class="primary" (click)="act('issue')">{{ t('issue') }}</button>
+          } @else {
+            @if (i.status !== 'paid') {
+              <h2>{{ t('payment') }}</h2>
+              <label
+                >{{ t('method')
+                }}<select [formControl]="method">
+                  @for (m of methods; track m) {
+                    <option [value]="m">{{ t(m) }}</option>
+                  }
+                </select></label
+              ><label>{{ t('amount') }}<input [formControl]="amount" inputmode="decimal" /></label
+              ><button class="primary" (click)="act('payments')">{{ t('payment') }}</button>
+            }
+            @if (can('admin')) {
+              <button class="danger link" (click)="act('void')">
+                {{ t('voidInvoice') }}
+              </button>
+            }
+          }
+        </fieldset>
+      }
+    </div>
+  }
+</section>
+@if (invoice(); as i) {
+  <section
+    class="paper"
+    [class.rx]="clinic()?.settings?.['receiptA5']"
+    [class.receipt]="!clinic()?.settings?.['receiptA5']"
+  >
+    @if (clinic()?.logo_url) {
+      <img [src]="clinic()?.logo_url" alt="" />
+    }
+    <h2>{{ clinic()?.name }}</h2>
+    {{ person()?.full_name }} · {{ t('invoice') }} {{ i.number }} · {{ t(i.status) }}
+    @for (x of i.items; track x.id) {
+      <div class="line between">
+        {{ x.description }} × {{ x.qty }} <b>{{ money(x.unit_price_cents * x.qty) }}</b>
+      </div>
+    }
+    <p>{{ t('discount') }} {{ money(i.discount_cents) }}</p>
+    <b>{{ t('total') }} {{ money(i.total_cents) }}</b>
+    <p>{{ t('collected') }} {{ money(paid()) }}</p>
+    <p>{{ t('balance') }} {{ money(i.total_cents - paid()) }}</p>
+  </section>
+}

@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "outDir": "../../.angular/owner-console", "types": [] },
+  "include": ["src/**/*.ts"]
+}

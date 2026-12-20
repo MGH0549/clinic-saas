@@ -1,0 +1,399 @@
+@if(!ready()){
+<main class="authPage">{{t('loading')}}</main>
+} @else if(!me()){
+<main class="authPage">
+  <form ngNativeValidate class="login card col" (ngSubmit)="login()">
+    <div class="between"><ui-brand /><ui-lang /></div>
+    <h1>{{t('console')}}</h1>
+    @if(challenge){<label
+      >{{t('authenticator')}}<input
+        name="code"
+        [(ngModel)]="code"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        required
+        maxlength="6"
+    /></label>
+    <button type="button" (click)="lock()">{{t('back')}}</button>}@else{
+    <label
+      >{{t('email')}}<input
+        dir="ltr"
+        name="email"
+        type="email"
+        [(ngModel)]="email"
+        required
+        autocomplete="username"
+    /></label>
+    <label
+      >{{t('password')}}<input
+        dir="ltr"
+        type="password"
+        name="password"
+        [(ngModel)]="password"
+        required
+        autocomplete="current-password" /></label
+    >} @if(error()){
+    <p role="alert">{{t(error())}}</p>
+    }<button class="primary" [disabled]="busy()">{{t(challenge?'confirm':'login')}}</button>
+  </form>
+</main>
+}@else{
+<div class="layout" [class.fold]="fold">
+  <aside class="side">
+    <ui-brand /><span class="chip">{{t('console')}}</span>
+    <nav class="col">
+      @for(n of nav;track n){<a
+        [href]="'/'+n"
+        [class.on]="n===page"
+        (click)="$event.preventDefault();go('/'+n)"
+        >{{t(n)}}</a
+      >}
+    </nav>
+    <div class="user col">
+      <b>{{me()?.email}}</b><small>{{t(me()!.role)}}</small
+      ><button (click)="logout()">{{t('logout')}}</button>
+    </div>
+  </aside>
+  <main class="work col">
+    <header class="row barTop">
+      <button class="link" [attr.aria-label]="t('menu')" (click)="fold=!fold">☰</button
+      ><b class="grow">{{t('console')}} / {{t(page)}}</b><ui-lang />
+    </header>
+    <div class="between">
+      <h1>{{detail?.name||t(page)}}</h1>
+      @if(page==='clinics'&&owner()&&!detail){<button class="primary" (click)="create()">
+        ＋ {{t('newClinic')}}</button
+      >} @if(page==='support'){<button class="primary" (click)="support()">
+        {{t('askSupport')}}</button
+      >} @if(page==='subscriptions'){<button
+        class="primary"
+        (click)="ask('newInvoice','/subscription-invoices',['clinic_id'])"
+      >
+        {{t('newInvoice')}}</button
+      >} @if(page==='audit'){<button (click)="exportLog()">{{t('export')}}</button>}
+    </div>
+    @if(error()&&!action){
+    <p role="alert">{{t(error())}}</p>
+    } @if(notice()){<span role="status" class="chip green">{{t(notice())}}</span>}
+    @if(busy()){<progress [attr.aria-label]="t('loading')"></progress>}
+    <section class="metrics">
+      @for(k of keys(stats);track k){
+      <div class="card col">
+        <span class="mu">{{t(k)}}</span
+        ><strong
+          >{{['due','collected','overdue','mrr'].includes(k)?money(stats[k]):stats[k]}}</strong
+        >
+      </div>
+      }
+    </section>
+    @if(page==='overview'){
+    <section class="grid">
+      <div class="card col">
+        <h2>{{t('demos')}}</h2>
+        @for(r of rows.slice(0,6);track r.id){<button class="between" (click)="go('/demos')">
+          {{r.clinic_name}}<span class="chip blue">{{t(r.status)}}</span></button
+        >}@empty{ {{t('empty')}} }
+      </div>
+      <div class="card col">
+        <h2>{{t('renewal')}} · {{t('soon')}}</h2>
+        @for(c of soon();track c.id){<button class="between" (click)="go('/clinics/'+c.id)">
+          {{c.name}}<small>{{date(renew(c))}}</small></button
+        >}@empty{ {{t('empty')}} }
+      </div>
+    </section>
+    } @if(['clinics','demos','support','subscriptions','audit'].includes(page)&&!detail){
+    <div class="row">
+      <input
+        class="grow"
+        type="search"
+        [placeholder]="t('search')"
+        [attr.aria-label]="t('search')"
+        [(ngModel)]="search"
+      />
+      @if(page!=='audit'){<button (click)="filter=''" [class.primary]="!filter">
+        {{t('all')}} · {{rows.length}}
+      </button>
+      @for(k of
+      page==='demos'?pipe:page==='clinics'?['trial','active','past_due','suspended','expired','cancelled']:page==='support'?['pending','approved','denied','expired','revoked']:['draft','issued','paid','overdue','void'];track
+      k){<button [class.primary]="filter===k" (click)="filter=k">{{t(k)}} · {{count(k)}}</button>}}
+    </div>
+    <section class="split">
+      <div class="card scroll">
+        <table>
+          <thead>
+            <tr>
+              @for(k of
+              page==='demos'?['clinic','contact_name','specialty','doctors','preferred_time','status']:page==='clinics'?['clinic','plan_id','renewal','appointments','status']:page==='subscriptions'?['invoice','clinic','due','total','status','action']:page==='support'?['clinic','reason','scope','duration','status','action']:['date','email','action','target'];track
+              k){
+              <th>{{t(k)}}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for(r of visible();track r.id){
+            <tr>
+              @switch(page){ @case('demos'){
+              <td><button class="link" (click)="selected=r">{{r.clinic_name}}</button></td>
+              <td>{{r.contact_name}}<br /><bdi>{{r.phone_e164}}</bdi></td>
+              <td>{{label(r.specialty)}}</td>
+              <td>{{r.doctors_range}}</td>
+              <td>{{label(r.preferred_time)}}</td>
+              } @case('clinics'){
+              <td><button class="link" (click)="go('/clinics/'+r.id)">{{r.name}}</button></td>
+              <td>{{plan(r)}}</td>
+              <td>{{date(renew(r))}}</td>
+              <td>{{r.usage.appointments}}</td>
+              } @case('subscriptions'){
+              <td>#{{r.number}}</td>
+              <td>{{r.name}}</td>
+              <td>{{date(r.due_at)}}</td>
+              <td>{{money(r.total_cents)}}</td>
+              } @case('support'){
+              <td>{{r.name}}</td>
+              <td>{{r.reason}}</td>
+              <td>{{t(r.scope==='read'?'readOnly':'write')}}</td>
+              <td>{{r.duration_minutes}} {{t('minutes')}}<br />{{date(r.expires_at)}}</td>
+              } @case('audit'){
+              <td>{{date(r.created_at)}}</td>
+              <td>{{r.email}}</td>
+              <td dir="ltr">{{r.action}}</td>
+              <td>{{r.target_id}}</td>
+              } } @if(page!=='audit'){
+              <td>
+                <span
+                  class="chip"
+                  [class.green]="['active','approved','paid','converted'].includes(r.status)"
+                  [class.red]="['overdue','suspended','denied','rejected'].includes(r.status)"
+                  [class.amber]="['trial','pending','past_due'].includes(r.status)"
+                  >{{r.status?t(r.status):'—'}}</span
+                >
+              </td>
+              } @if(page==='subscriptions'){
+              <td>
+                <div class="row">
+                  @if(r.status==='draft'){<button
+                    (click)="ask('issue','/subscription-invoices/'+r.id+'/issue')"
+                  >
+                    {{t('issue')}}</button
+                  >} @if(['issued','overdue'].includes(r.status)){<button
+                    (click)="ask('mark-paid','/subscription-invoices/'+r.id+'/mark-paid',['amount','method','reference'],{amount:r.total_cents/100})"
+                  >
+                    {{t('mark-paid')}}</button
+                  ><button
+                    (click)="ask('send-reminder','/subscription-invoices/'+r.id+'/send-reminder')"
+                  >
+                    {{t('send-reminder')}}</button
+                  >} @if(!['void','paid'].includes(r.status)){<button
+                    (click)="ask('void','/subscription-invoices/'+r.id+'/void')"
+                  >
+                    {{t('voidInvoice')}}</button
+                  >}
+                </div>
+              </td>
+              } @if(page==='support'){
+              <td>
+                @if(r.status==='approved'&&!r.ended_at&&r.requested_by===me()?.id){@if(r.session_id){<span
+                  class="chip green"
+                  >{{t('session')}}</span
+                ><button (click)="ask('end','/support-sessions/'+r.session_id+'/end')">
+                  {{t('end')}}</button
+                >}@else if(r.requested_by===me()?.id){<button (click)="openSupport(r)">
+                  {{t('startSupport')}}</button
+                >}}@else if(r.ended_at){ {{t('accessEnded')}} }
+              </td>
+              }
+            </tr>
+            }@empty{
+            <tr>
+              <td colspan="6">{{t('empty')}}</td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if(selected;as r){
+      <aside class="card col drawer">
+        <div class="between">
+          <h2>{{r.clinic_name}}</h2>
+          <button (click)="selected=undefined">{{t('close')}}</button>
+        </div>
+        <span>{{r.contact_name}} · {{t(r.status)}}</span
+        ><a
+          class="btn"
+          [href]="'https://wa.me/'+r.phone_e164.slice(1)"
+          target="_blank"
+          rel="noopener"
+          >{{t('whatsapp')}} <bdi>{{r.phone_e164}}</bdi></a
+        >
+        <p>{{r.notes}}</p>
+        <span>{{date(r.demo_at)}}</span>
+        @if(!['trial','converted','rejected'].includes(r.status)){
+        <button (click)="submit('/demo-requests/'+r.id,{status:'contacted'},'PATCH')">
+          {{t('contacted')}}
+        </button>
+        <button (click)="ask('notes','/demo-requests/'+r.id+'/notes',['notes'],{notes:''})">
+          {{t('notes')}}
+        </button>
+        <button (click)="ask('scheduleDemo','/demo-requests/'+r.id+'/schedule',['demo_at'])">
+          {{t('scheduleDemo')}}
+        </button>
+        <button class="primary" (click)="create(r)">{{t('convert')}}</button>
+        <button (click)="ask('reject','/demo-requests/'+r.id+'/reject')">{{t('reject')}}</button>}
+      </aside>
+      }
+    </section>
+    } @if(detail;as c){
+    <div class="row">
+      <button (click)="go('/clinics')">{{t('back')}}</button
+      ><span class="chip amber">{{t(c.status||'inactive')}}</span>
+      @if(owner()&&c.status&&c.status!=='cancelled'){@for(a of
+      c.status==='suspended'?['resume','cancelPlan']:['trial','expired'].includes(c.status)?['extend-trial','change-plan','suspend']:['change-plan','suspend'];track
+      a){<button (click)="clinic(c,a)">{{t(a)}}</button>}} @if(nav.includes('support')){<button
+        class="primary"
+        (click)="support(c)"
+      >
+        {{t('askSupport')}}</button
+      >}
+    </div>
+    <div class="metrics">
+      @for(k of ['appointments','doctors','whatsapp','sms'];track k){
+      <div class="card col">
+        {{t(k)}}<strong
+          >{{k==='appointments'?c.usage.appointments:k==='doctors'?c.usage.active_doctors+' /
+          '+c.included_doctors:k==='sms'?c.usage.sms_messages:c.usage.whatsapp_messages+' /
+          '+c.included_messages}}</strong
+        >
+      </div>
+      }
+    </div>
+    <section class="grid">
+      <article class="card col">
+        <h2>{{t('subscription')}}</h2>
+        <b>{{plan(c)}} · {{money(c.price_cents_locked)}} / {{t('monthly')}}</b
+        ><span>{{t(c.interval||'monthly')}}</span>{{t('renewal')}} · {{date(renew(c))}}
+      </article>
+      <article class="card col">
+        <h2>{{t('adminContact')}}</h2>
+        <b>{{c.admin_name}}</b><bdi>{{c.admin_email}}</bdi><bdi>{{c.phone}}</bdi>@if(owner()){@for(a
+        of ['resend-invite','reset-mfa'];track a){<button (click)="clinic(c,a)">{{t(a)}}</button>}}
+      </article>
+    </section>
+    } @if(page==='plans'){
+    <a [href]="cfg.marketingBase+'/#pricing'" target="_blank" rel="noopener">{{t('preview')}}</a>
+    <section class="grid">
+      @for(p of plans;track p.id){
+      <article class="card col">
+        <h2>{{plan(p)}}</h2>
+        <strong>{{money(p.price_cents)}} / {{t('monthly')}}</strong>
+        <button
+          (click)="ask('priceChange','/plans/'+p.id+'/price',['price_cents','effective_from','migrate'],{price_cents:p.price_cents/100})"
+        >
+          {{t('priceChange')}}
+        </button>
+        @for(h of p.history?.slice(0,3);track $index){<small
+          >{{money(h.price_cents)}} · {{date(h.effective_from)}}</small
+        >} <label>{{t('ar')}}<input [(ngModel)]="p.name_ar" /></label
+        ><label>{{t('en')}}<input [(ngModel)]="p.name_en" /></label>
+        <label
+          >{{t('included_doctors')}}<input type="number" [(ngModel)]="p.included_doctors"
+        /></label>
+        <label
+          >{{t('included_messages')}}<input type="number" [(ngModel)]="p.included_messages"
+        /></label>
+        <label class="row"><input type="checkbox" [(ngModel)]="p.active" />{{t('active')}}</label>
+        @for(f of features;track f){<label class="row"
+          ><input type="checkbox" [(ngModel)]="p.features[f]" />{{t(f)}}</label
+        >} <button class="primary" (click)="save(p)">{{t('save')}}</button>
+      </article>
+      }
+    </section>
+    <section class="card col">
+      <h2>{{t('settings')}}</h2>
+      <div class="grid">
+        @for(k of keys(settings);track k){@if(k==='message_policy'){<label
+          >{{t(k)}}<select [(ngModel)]="settings[k]">
+            @for(v of ['block_bulk','allow_overage'];track v){
+            <option [value]="v">{{t(v)}}</option>
+            }
+          </select></label
+        >}@else if(!['id','singleton','updated_at'].includes(k)){<label
+          >{{t(k)}}<input type="number" min="0" step="any" [(ngModel)]="settings[k]" /></label
+        >}}
+      </div>
+      <button (click)="saveSettings()">{{t('save')}}</button>
+    </section>
+    <section class="card col">
+      <div class="between">
+        <h2>{{t('coupons')}}</h2>
+        <button
+          (click)="ask('coupon','/coupons',['code','percent_off','max_redemptions','valid_until'])"
+        >
+          ＋ {{t('add')}}
+        </button>
+      </div>
+      @for(c of coupons;track c.id){
+      <div class="between">
+        <b>{{c.code}}</b>{{c.percent_off}}% · {{c.redeemed_count}} / {{c.max_redemptions}} ·
+        {{date(c.valid_until)}}<button
+          (click)="submit('/coupons/'+c.id,{active:!c.active},'PATCH')"
+        >
+          {{t(c.active?'active':'inactive')}}
+        </button>
+      </div>
+      }
+    </section>
+    }
+  </main>
+</div>
+}
+<dialog (cancel)="close()">
+  @if(action){
+  <form class="col" ngNativeValidate (ngSubmit)="confirm()">
+    <h2>{{t(action)}}</h2>
+    @if(['suspend','cancelPlan','priceChange','void'].includes(action)){
+    <p>{{t(action+'Hint')}} {{detail?.name}}</p>
+    } @for(k of fields;track k){<label
+      >{{t(k)}} @if(k==='clinic_id'||k==='plan_id'){<select
+        [name]="k"
+        [attr.name]="k"
+        [(ngModel)]="values[k]"
+        required
+      >
+        <option value="">—</option>
+        @for(o of k==='clinic_id'?clinics:plans;track o.id){
+        <option [value]="o.id">{{k==='clinic_id'?o.name:plan(o)}}</option>
+        }</select
+      >} @else if(options[k]){<select [name]="k" [attr.name]="k" [(ngModel)]="values[k]">
+        @for(v of options[k];track v){
+        <option [value]="v">{{t(v==='read'?'readOnly':v)}}</option>
+        }</select
+      >} @else if(k==='migrate'){<input
+        type="checkbox"
+        [name]="k"
+        [attr.name]="k"
+        [(ngModel)]="values[k]"
+      />} @else if(numbers.includes(k)){<input
+        type="number"
+        min="0"
+        step="any"
+        [name]="k"
+        [attr.name]="k"
+        [(ngModel)]="values[k]"
+        required
+      />} @else{<input
+        [type]="dates.includes(k)?'datetime-local':k==='email'?'email':'text'"
+        [name]="k"
+        [attr.name]="k"
+        [(ngModel)]="values[k]"
+        [required]="k!=='coupon'"
+      />}</label
+    >} @if(error()){
+    <p role="alert">{{t(error())}}</p>
+    }
+    <div class="row">
+      <button type="submit" class="primary grow" [disabled]="busy()">{{t('confirm')}}</button
+      ><button type="button" (click)="close()">{{t('cancel')}}</button>
+    </div>
+  </form>
+  }
+</dialog>

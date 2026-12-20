@@ -1,0 +1,26 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: app_owner
+      POSTGRES_DB: clinic
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      API_PASSWORD: ${API_PASSWORD:?}
+      WORKER_PASSWORD: ${WORKER_PASSWORD:?}
+    volumes:
+      - ./roles.sql:/docker-entrypoint-initdb.d/roles.sql:ro
+      - pg:/var/lib/postgresql
+    ports: ["127.0.0.1:5432:5432"]
+  redis:
+    image: redis:8-alpine
+    ports: ["127.0.0.1:6379:6379"]
+  storage:
+    image: rustfs/rustfs@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:?}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:?}
+    volumes: ["objects:/data"]
+    ports: ["127.0.0.1:9000:9000"]
+volumes:
+  pg:
+  objects:

@@ -1,0 +1,23 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: app_owner
+      POSTGRES_DB: clinic
+      POSTGRES_PASSWORD: ${DEMO_OWNER:?}
+      API_PASSWORD: ${DEMO_API:?}
+      WORKER_PASSWORD: ${DEMO_WORKER:?}
+    volumes:
+      - ./roles.sql:/docker-entrypoint-initdb.d/roles.sql:ro
+      - database:/var/lib/postgresql
+    ports: ["127.0.0.1:${DEMO_PG_PORT:-55432}:5432"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "app_owner", "-d", "clinic"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:8-alpine
+    ports: ["127.0.0.1:${DEMO_REDIS_PORT:-56379}:6379"]
+volumes:
+  database:

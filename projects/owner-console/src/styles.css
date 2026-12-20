@@ -1,0 +1,95 @@
+body {
+  background: #f6f8f8;
+}
+.side {
+  background: #0b2b29;
+  color: white;
+  gap: 18px;
+}
+.side .brand,
+.side .brand b {
+  color: white;
+}
+.side .chip,
+.side a.on,
+.side a:hover {
+  background: #1d4a46;
+  color: white;
+}
+.side a {
+  color: #b8d6d2;
+}
+.side .user small {
+  color: #b8d6d2;
+}
+.side .user {
+  overflow-wrap: anywhere;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 14px;
+}
+.metrics:empty {
+  display: none;
+}
+.metrics strong {
+  font-size: 1.55rem;
+}
+.split {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.scroll {
+  overflow: auto;
+  flex: 1;
+  min-width: 0;
+}
+.drawer {
+  width: 300px;
+}
+.scroll td {
+  white-space: nowrap;
+}
+.scroll td .row {
+  min-width: 200px;
+}
+.scroll th {
+  text-align: start;
+}
+.scroll table {
+  width: 100%;
+}
+dialog {
+  width: min(440px, 94vw);
+  color: inherit;
+  border: none;
+  padding: 24px;
+  border-radius: 16px;
+  max-height: 90dvh;
+  overflow: auto;
+}
+dialog::backdrop {
+  background: #102d2c70;
+}
+[role='alert'] {
+  color: #aa2929;
+}
+progress {
+  width: 100%;
+  height: 4px;
+  accent-color: #0f766e;
+}
+.work .grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+}
+@media (max-width: 950px) {
+  .split {
+    flex-direction: column-reverse;
+  }
+  .scroll,
+  .drawer {
+    width: 100%;
+  }
+}

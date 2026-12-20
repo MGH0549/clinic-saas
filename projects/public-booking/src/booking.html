@@ -1,0 +1,303 @@
+<main class="phone col">
+  <header class="row">
+    <a [routerLink]="slug ? '/' + slug : '/'" class="row grow">
+      @if (clinic()?.logo_url) {
+        <img class="avatar" [src]="clinic()!.logo_url" alt="" />
+      } @else {
+        <span class="avatar">{{ (clinic()?.name || info()?.clinic || t('brand'))[0] }}</span>
+      }
+      <div class="grow">
+        <b>{{ clinic()?.name || info()?.clinic || t('brand') }}</b>
+        <div class="mu">{{ clinic()?.address }}</div>
+      </div></a
+    ><ui-lang />
+  </header>
+  <ui-state [error]="error()" [busy]="busy()" />
+  @if (error() && !clinic()) {
+    <button (click)="init()">{{ t('retry') }}</button>
+  }
+  @if (step() > 0 && step() <= 5 && !token) {
+    <div>
+      <small>{{ t('step') }} {{ step() }} {{ t('of') }} 5</small>
+      <div class="steps">
+        @for (n of [1, 2, 3, 4, 5]; track n) {
+          <i [class.on]="n <= step()"></i>
+        }
+      </div>
+    </div>
+  }
+  @if (clinic(); as c) {
+    @switch (step()) {
+      @case (0) {
+        <section class="card col">
+          <b>{{ t('hours') }}</b>
+          @for (h of hours(); track h[0]) {
+            <div class="between">
+              <small>{{ h[1].join(' · ') }}</small
+              ><b dir="ltr">{{ h[0] }}</b>
+            </div>
+          }
+          <a dir="ltr" [href]="'tel:' + c.phone">{{ c.phone }}</a>
+        </section>
+        <h2>{{ t('doctors') }}</h2>
+        @for (d of c.doctors; track d.id) {
+          <div class="card row compact">
+            @if (d.photo_url) {
+              <img class="avatar" loading="lazy" [src]="d.photo_url" alt="" />
+            } @else {
+              <span class="avatar soft">{{
+                d.display_name.split(' ')[1]?.[0] || d.display_name[0]
+              }}</span>
+            }
+            <div>
+              <b>{{ d.display_name }}</b>
+              <div class="mu">{{ d.specialty }}</div>
+            </div>
+          </div>
+        }
+        <h2>{{ t('services') }}</h2>
+        <section class="card">
+          @for (s of c.services; track s.id) {
+            <div class="line between">
+              <span>{{ label(s) }} · {{ s.duration_minutes }} {{ t('minutes') }}</span
+              ><b>{{ l.money(s.price_cents) }}</b>
+            </div>
+          } @empty {
+            <p class="mu">{{ t('empty') }}</p>
+          }
+        </section>
+        <footer class="sticky col">
+          <a class="btn primary" [routerLink]="'/' + slug + '/book'">{{ t('bookNow') }}</a>
+        </footer>
+      }
+      @case (1) {
+        <h1>{{ t('pickService') }}</h1>
+        @for (s of c.services; track s.id) {
+          <button class="choice between" (click)="chooseService(s.id)">
+            <span>{{ label(s) }} · {{ s.duration_minutes }} {{ t('minutes') }}</span
+            ><b>{{ l.money(s.price_cents) }}</b>
+          </button>
+        } @empty {
+          <p>{{ t('empty') }}</p>
+        }
+      }
+      @case (2) {
+        <h1>{{ t('pickDoctor') }}</h1>
+        @if (c.anyDoctor) {
+          <button (click)="pick('')">{{ t('anyDoctor') }}</button>
+        }
+        @for (d of docs(); track d.id) {
+          <button class="choice row" (click)="pick(d.id)">
+            @if (d.photo_url) {
+              <img class="avatar" [src]="d.photo_url" alt="" />
+            } @else {
+              <span class="avatar soft">{{ d.display_name[0] }}</span>
+            }
+            <span class="grow"
+              >{{ d.display_name }}<br /><small>{{ d.specialty }}</small></span
+            >
+          </button>
+        } @empty {
+          <p>{{ t('empty') }}</p>
+        }
+      }
+      @case (3) {
+        <h1>{{ t('pickTime') }}</h1>
+        <div class="card compact row">
+          <span class="avatar soft">{{ doc()?.display_name?.[0] || t('letter') }}</span>
+          <div class="grow">
+            <b>{{ doc()?.display_name || t('anyDoctor') }}</b>
+            @if (svc(); as s) {
+              <div class="mu">{{ label(s) }} · {{ s.duration_minutes }} {{ t('minutes') }}</div>
+            }
+          </div>
+        </div>
+        <div class="between">
+          <b>{{ l.fmt(day() || start(), { month: 'long', year: 'numeric' }) }}</b>
+          <div class="row">
+            <button
+              class="link"
+              [disabled]="busy() || start() <= l.today() || !!hold()"
+              (click)="shift(-14)"
+            >
+              {{ t('prev') }}</button><button
+              class="link"
+              [disabled]="busy() || !!hold()"
+              (click)="shift(14)"
+            >
+              {{ t('next') }}
+            </button>
+          </div>
+        </div>
+        <div class="dates" role="group" tabindex="0" [attr.aria-label]="t('date')">
+          @for (d of days(); track d) {
+            <button
+              [class.on]="day() === d"
+              [attr.aria-pressed]="day() === d"
+              [disabled]="!has(d) || !!hold()"
+              (click)="day.set(d); selected.set(null)"
+            >
+              {{ l.fmt(d, { weekday: 'short' }) }}<b>{{ l.fmt(d, { day: 'numeric' }) }}</b>
+              @if (has(d)) {
+                <i></i>
+              }
+            </button>
+          }
+        </div>
+        <h3>{{ t('available') }} {{ day() ? l.fmt(day(), { weekday: 'long' }) : '' }}</h3>
+        <div class="slots">
+          @for (s of slots(); track s.startsAt) {
+            <button
+              [class.primary]="selected()?.startsAt === s.startsAt"
+              [disabled]="busy() || !net.online() || (!!hold() && selected() !== s)"
+              (click)="take(s)"
+            >
+              {{ l.clock(s.startsAt) }}
+            </button>
+          }
+        </div>
+        @if (!busy() && !slots().length) {
+          <p>{{ t('noTimes') }}</p>
+          @if (!token) {
+            <button (click)="waiting.set(true); step.set(4)">{{ t('waitlist') }}</button>
+          }
+        }
+      }
+      @case (4) {
+        <h1>{{ t(waiting() ? 'waitlist' : 'details') }}</h1>
+      }
+      @case (5) {
+        <h1>{{ t('review') }}</h1>
+      }
+      @case (8) {
+        <h1>{{ t('waitlisted') }}</h1>
+      }
+    }
+    @if (step() === 4 || step() === 5) {
+      <div class="card col compact">
+        @if (selected(); as s) {
+          <b>{{ l.fmt(s.startsAt) }} · {{ l.clock(s.startsAt) }}</b>
+        }
+        <span>{{ doc()?.display_name }} · {{ svc() ? label(svc()!) : '' }}</span>
+        @if (step() === 5) {
+          <span
+            >{{ form.value.name }} · <bdi>{{ form.value.phone }}</bdi></span
+          ><b>{{ l.money(svc()?.price_cents || 0) }}</b>
+        }
+      </div>
+    }
+    @if (hold()) {
+      <div class="heldFor" aria-live="polite">
+        {{ t('heldFor') }} <b dir="ltr">{{ timer }}</b>
+      </div>
+    }
+    @if (step() === 4) {
+      <form class="col" id="details" [formGroup]="form" (ngSubmit)="details()">
+        <label>{{ t('name') }}<input autocomplete="name" formControlName="name" /></label
+        ><label
+          >{{ t('phone')
+          }}<input
+            type="tel"
+            placeholder="01001234567"
+            autocomplete="tel"
+            formControlName="phone" /></label
+        ><input hidden formControlName="website" autocomplete="off" />
+        @if (form.touched && form.invalid) {
+          <p class="danger" role="alert">
+            {{ t(form.controls.phone.invalid ? 'validPhone' : 'required') }}
+          </p>
+        }
+        @if (!waiting()) {
+          <label>{{ t('reason') }}<textarea formControlName="reason"></textarea></label>
+          @if (otpSent()) {
+            <label>{{ t('code') }}<input inputmode="numeric" formControlName="code" /></label>
+          }
+        }
+      </form>
+    }
+    @if (step() === 5) {
+      <label class="row"
+        ><input type="checkbox" [checked]="consent()" (change)="consent.set(!consent())" /><span
+          class="grow"
+          >{{ t('consent') }}</span
+        ></label
+      >
+      <details>
+        <summary>{{ t('privacy') }}</summary>
+        {{ t('privacyText') }}
+      </details>
+    }
+    @if (step() > 0 && step() < 6) {
+      <footer class="col sticky">
+        @if (step() === 3) {
+          <button
+            class="primary"
+            [disabled]="!selected() || busy() || !net.online()"
+            (click)="token ? submit() : step.set(4)"
+          >
+            {{ t(token ? 'reschedule' : 'next') }}
+          </button>
+        }
+        @if (step() === 4) {
+          <button class="primary" type="submit" form="details" [disabled]="busy() || !net.online()">
+            {{ t(waiting() ? 'waitlist' : c.otp && !otpSent() ? 'sendCode' : 'next') }}
+          </button>
+        }
+        @if (step() === 5) {
+          <button class="primary" [disabled]="busy() || !net.online()" (click)="submit()">
+            {{ t('confirmBook') }}
+          </button>
+        }
+        <button class="link" [disabled]="busy()" (click)="goBack()">{{ t('back') }}</button>
+      </footer>
+    }
+  }
+  @if (step() === 6 || (step() === 7 && info())) {
+    <section class="col center">
+      @if (step() === 6) {
+        <span class="check">✓</span>
+      }
+      <h1>{{ t(step() === 6 ? 'success' : offer ? 'offer' : 'manage') }}</h1>
+    </section>
+    <section class="card">
+      @let when = selected()?.startsAt || info()?.starts_at || info()?.startsAt;
+      <div class="line between">
+        {{ t('doctor') }}<b>{{ doc()?.display_name || info()?.doctor }}</b>
+      </div>
+      @if (when) {
+        <div class="line between">
+          {{ t('date') }}<b>{{ l.fmt(when) }}</b>
+        </div>
+        <div class="line between">
+          {{ t('time') }}<b>{{ l.clock(when) }}</b>
+        </div>
+      }
+      @if (step() === 7 && !offer) {
+        <span [class]="'chip ' + info()?.status">{{ t(info()!.status) }}</span>
+      }
+    </section>
+    @if (step() === 6) {
+      <button class="primary" (click)="ics()">{{ t('calendarFile') }}</button>
+      @if (link()) {
+        <a class="btn" [href]="link()">{{ t('manage') }}</a>
+      }
+      <small>{{ t('successHint') }}</small>
+    } @else if (offer) {
+      <strong class="heldFor">{{ seconds() ? timer : t('EXPIRED') }}</strong><button
+        class="primary"
+        [disabled]="!seconds() || busy() || !net.online()"
+        (click)="submit()"
+      >
+        {{ t('accept') }}
+      </button>
+    } @else if (editable) {
+      <button class="primary" (click)="pick(doctor())">{{ t('reschedule') }}</button><button
+        class="danger"
+        [disabled]="!net.online() || busy()"
+        (click)="cancel()"
+      >
+        {{ t('cancelBooking') }}
+      </button>
+    }
+  }
+</main>

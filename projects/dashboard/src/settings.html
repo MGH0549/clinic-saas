@@ -1,0 +1,428 @@
+<div class="section noprint">
+  <h1>{{ t(section() === 'messages' ? 'messages' : 'settings') }}</h1>
+  @if (section() !== 'messages') {
+  <nav class="tabs">
+    @for (k of tabs; track k) {
+    <a [class.on]="section() === k" [routerLink]="busy() ? null : ['/settings', k]">{{ t(k) }}</a>
+    }
+    <a routerLink="/settings/support">{{t('support')}}</a
+    ><a routerLink="/subscription">{{t('subscription')}}</a>
+  </nav>
+  }
+  <ui-state [error]="error()" [notice]="notice()" [busy]="busy()" />
+  <fieldset [disabled]="busy() || !net.online()">
+    @switch (section()) { @case ('profile') {
+    <form [formGroup]="profile" (ngSubmit)="save()" class="card col">
+      <h2>{{ t('profile') }}</h2>
+      <div class="fields">
+        <label>{{ t('clinic') }}<input formControlName="name" /></label
+        ><label>{{ t('phone') }}<input type="tel" formControlName="phone" /></label
+        ><label>{{ t('address') }}<input formControlName="address" /></label>
+      </div>
+      <div class="fields">
+        <label>{{ t('timezone') }}<input dir="ltr" formControlName="timezone" /></label
+        ><label
+          >{{ t('locale') }}<select formControlName="locale">
+            <option value="ar">{{ t('ar') }}</option>
+            <option value="en">{{ t('en') }}</option>
+          </select></label
+        ><label
+          >{{ t('logo') }}<input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            (change)="picture($event)"
+          />
+          @if (profile.controls.logo_url.value?.startsWith('data:')) {
+          <img class="avatar" [src]="profile.controls.logo_url.value" alt="" /><button
+            type="button"
+            (click)="profile.controls.logo_url.reset()"
+          >
+            {{ t('delete') }}
+          </button>
+          } @else {
+          <input type="url" formControlName="logo_url" />
+          }
+        </label>
+      </div>
+      <div class="fields">
+        <label>{{ t('lead') }}<input type="number" formControlName="lead" /></label
+        ><label>{{ t('horizon') }}<input type="number" formControlName="horizon" /></label
+        ><label>{{ t('quietStart') }}<input type="number" formControlName="quiet_start" /></label
+        ><label>{{ t('quietEnd') }}<input type="number" formControlName="quiet_end" /></label>
+      </div>
+      <div class="fields">
+        <label
+          >{{ t('firstReminder') }}<input
+            type="number"
+            min="0"
+            max="168"
+            formControlName="reminder_1" /></label
+        ><label
+          >{{ t('secondReminder') }}<input
+            type="number"
+            min="0"
+            max="168"
+            formControlName="reminder_2"
+        /></label>
+      </div>
+      <small>{{ t('offsetHint') }}</small>
+      <div class="fields">
+        @for (k of ['rxThermal', 'receiptA5']; track k) {
+        <label
+          >{{ t(k) }}<select [formControlName]="k">
+            <option [ngValue]="false">{{ k === 'rxThermal' ? 'A5' : '80 mm' }}</option>
+            <option [ngValue]="true">{{ k === 'rxThermal' ? '80 mm' : 'A5' }}</option>
+          </select></label
+        >
+        }
+      </div>
+      <label class="row"><input type="checkbox" formControlName="any" />{{ t('anyDoctor') }}</label
+      ><label class="row"><input type="checkbox" formControlName="indic" />{{ t('indic') }}</label
+      ><small>{{ t('heldFor') }} 5 {{ t('minutes') }}</small>
+      <div>
+        <button class="primary">{{ t('save') }}</button>
+      </div>
+    </form>
+    } @case ('doctors') {
+    <div class="section">
+      <nav class="row">
+        @for (d of docs(); track d.id) {
+        <button [class.primary]="selected() === d.id" (click)="editDoctor(d)">
+          {{ d.display_name }}
+        </button>
+        }
+        <button (click)="editDoctor()">+ {{ t('add') }}</button>
+        <a routerLink="/settings/support">{{t('support')}}</a
+        ><a routerLink="/subscription">{{t('subscription')}}</a>
+      </nav>
+      <form class="card col" [formGroup]="doctor" (ngSubmit)="save()">
+        <div class="fields">
+          <label>{{ t('name') }}<input formControlName="display_name" /></label
+          ><label>{{ t('specialty') }}<input formControlName="specialty" /></label
+          ><label
+            >{{ t('photo') }}<input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              (change)="picture($event, true)"
+            />
+            @if (doctor.controls.photo_url.value?.startsWith('data:')) {
+            <img class="avatar" [src]="doctor.controls.photo_url.value" alt="" /><button
+              type="button"
+              (click)="doctor.controls.photo_url.reset()"
+            >
+              {{ t('delete') }}
+            </button>
+            } @else {
+            <input formControlName="photo_url" />
+            }</label
+          ><label
+            >{{ t('users') }}<select formControlName="user_id">
+              <option value="">—</option>
+              @for (u of team(); track u.id) {
+              <option [value]="u.id">{{ u.name }}</option>
+              }
+            </select></label
+          >
+        </div>
+        <div class="fields">
+          <label>{{ t('slot') }}<input type="number" formControlName="slot_minutes" /></label
+          ><label>{{ t('buffer') }}<input type="number" formControlName="buffer_minutes" /></label
+          ><label class="row"
+            ><input type="checkbox" formControlName="active" />{{ t('active') }}</label
+          ><button class="primary">{{ t('save') }}</button>
+        </div>
+      </form>
+      @if (selected()) {
+      <div class="split">
+        <section class="card col grow">
+          <div class="between">
+            <h2>{{ t('schedule') }}</h2>
+            <button (click)="allDays()">{{ t('copyAll') }}</button>
+          </div>
+          @for (h of hours.controls; track h) {
+          <div class="row" [formGroup]="h">
+            <select [attr.aria-label]="t('day')" formControlName="weekday">
+              @for (w of weekdays; track w) {
+              <option [ngValue]="w">{{ weekday(w) }}</option>
+              }</select
+            ><input type="time" [attr.aria-label]="t('from')" formControlName="start_time" /><input
+              type="time"
+              [attr.aria-label]="t('to')"
+              formControlName="end_time"
+            /><button class="link danger" (click)="hours.removeAt($index)">
+              {{ t('delete') }}
+            </button>
+          </div>
+          }
+          <div class="between">
+            <button (click)="hours.push(interval())">+ {{ t('add') }}</button
+            ><button class="primary" (click)="schedule()">{{ t('save') }}</button>
+          </div>
+        </section>
+        <form class="card col drawer" [formGroup]="exception" (ngSubmit)="addException()">
+          <h2>{{ t('exception') }}</h2>
+          <select formControlName="kind" [attr.aria-label]="t('exception')">
+            <option value="off">{{ t('off') }}</option>
+            <option value="extra">{{ t('extra') }}</option></select
+          ><label>{{ t('from') }}<input type="datetime-local" formControlName="start" /></label
+          ><label>{{ t('to') }}<input type="datetime-local" formControlName="end" /></label
+          ><button>{{ t('add') }}</button>
+          @for (x of exceptions(); track x.id) {
+          <small>{{ x['kind'] }} · {{ x['starts_at'] }}</small>
+          }
+        </form>
+      </div>
+      }
+    </div>
+    } @case ('services') {
+    <div class="split">
+      <section class="card grow col">
+        <div class="between">
+          <h2>{{ t('services') }}</h2>
+          <button (click)="editService()">+ {{ t('add') }}</button>
+        </div>
+        @for (s of services(); track s.id) {
+        <div class="between line">
+          <b>{{ serviceName(s) }}</b>{{ s.duration_minutes }} {{ t('minutes') }} · {{
+          l.money(s.price_cents) }}<span [class]="s.active ? 'chip green' : 'chip grey'"
+            >{{ t(s.active ? 'active' : 'inactive') }}</span
+          ><button (click)="editService(s)">{{ t('edit') }}</button>
+        </div>
+        }
+      </section>
+      <form class="card drawer col" [formGroup]="svc" (ngSubmit)="save()">
+        <label>{{ t('ar') }}<input formControlName="name_ar" /></label
+        ><label>{{ t('en') }}<input formControlName="name_en" /></label
+        ><label>{{ t('duration') }}<input type="number" formControlName="duration_minutes" /></label
+        ><label>{{ t('price') }}<input inputmode="decimal" formControlName="price" /></label
+        ><label
+          >{{ t('doctors') }}<select multiple formControlName="doctor_ids">
+            @for (d of docs(); track d.id) {
+            <option [value]="d.id">{{ d.display_name }}</option>
+            }
+          </select></label
+        ><label class="row"
+          ><input type="checkbox" formControlName="active" />{{ t('active') }}</label
+        ><button class="primary">{{ t('save') }}</button>
+      </form>
+    </div>
+    } @case ('users') {
+    <div class="split">
+      <div class="card grow col">
+        <div class="between">
+          <h2>{{ t('users') }}</h2>
+          <button (click)="selected.set(''); user.reset()">+ {{ t('add') }}</button>
+        </div>
+        @for (u of rows(); track u.id) {
+        <div class="between line">
+          <b>{{ u.name }}</b>{{ t(u.role) }}<button
+            [disabled]="u.id === me()?.user_id"
+            (click)="selected.set(u.id); user.patchValue(u)"
+          >
+            {{ t('edit') }}
+          </button>
+        </div>
+        }
+      </div>
+      <form class="card drawer col" [formGroup]="user" (ngSubmit)="save()">
+        @if (!selected()) {
+        <label>{{ t('name') }}<input formControlName="name" /></label
+        ><label>{{ t('email') }}<input type="email" formControlName="email" /></label
+        ><label
+          >{{ t('password') }}<input
+            type="password"
+            autocomplete="new-password"
+            formControlName="password"
+            minlength="12"
+        /></label>
+        } @else {
+        <b>{{ user.value.name }}</b
+        ><button type="button" (click)="accountLink(true)">{{ t('requestRecovery') }}</button
+        ><label class="row"
+          ><input type="checkbox" formControlName="active" />{{ t('active') }}</label
+        >
+        }
+        <label
+          >{{ t('role') }}<select formControlName="role">
+            @for (k of ['clinic_admin', 'doctor', 'receptionist']; track k) {
+            <option [value]="k">{{ t(k) }}</option>
+            }
+          </select></label
+        ><button class="primary">{{ t('save') }}</button>
+        @if (!selected()) {
+        <button type="button" (click)="accountLink(false)">{{ t('invite') }}</button>
+        } @if (cfg.demo) {
+        <small>{{ t('demoInbox') }}</small>
+        }
+      </form>
+    </div>
+    } @case ('templates') {
+    <div class="split">
+      <section class="card col grow">
+        <h2>{{ t('templates') }}</h2>
+        @for (r of rows(); track r.id) {
+        <button class="between" (click)="template.patchValue(r)">
+          {{ templateLabel(r.key) }} · {{ t(r.language) }} · {{ t(r.channel) }}<small
+            >{{ r.provider_template_name }}</small
+          >
+        </button>
+        } @empty {
+        <p>{{ t('empty') }}</p>
+        }
+      </section>
+      <form class="card drawer col" [formGroup]="template" (ngSubmit)="save()">
+        <label
+          >{{ t('templates') }}<select formControlName="key">
+            @for (k of templateKeys(); track k) {
+            <option [value]="k">{{ templateLabel(k) }}</option>
+            }
+          </select></label
+        ><label
+          >{{ t('channel') }}<select formControlName="channel">
+            <option value="whatsapp">{{ t('whatsapp') }}</option>
+            <option value="sms">{{ t('sms') }}</option>
+          </select></label
+        ><label
+          >{{ t('locale') }}<select formControlName="language">
+            <option value="ar">{{ t('ar') }}</option>
+            <option value="en">{{ t('en') }}</option>
+          </select></label
+        ><label>{{ t('template') }}<input formControlName="provider_template_name" /></label
+        ><button class="primary">{{ t('save') }}</button>
+      </form>
+    </div>
+    } @case ('tv') {
+    <section class="card col">
+      <h2>{{ t('pair') }}</h2>
+      <a [href]="tv" target="_blank">{{ tv }}</a>
+      @if (device(); as d) {
+      <code dir="ltr" style="overflow-wrap: anywhere">{{ d.token }}</code
+      ><button (click)="copy(tv + '?token=' + d.token)">{{ t('copy') }}</button
+      ><button class="danger" (click)="revoke()">{{ t('revoke') }}</button>
+      } @else {
+      <button class="primary" (click)="pair()">{{ t('pair') }}</button>
+      }
+    </section>
+    } @case ('share') {
+    <section class="card col" style="align-items: center">
+      <h2>{{ t('shareLink') }}</h2>
+      <img [src]="qr()" width="210" height="210" alt="QR" /><a [href]="link" target="_blank"
+        >{{ link }}</a
+      >
+      <div class="row">
+        <button class="primary" (click)="copy(link)">{{ t('copy') }}</button
+        ><a [href]="qr()" download="clinic.png" class="btn">{{ t('download') }}</a
+        ><button (click)="print()">{{ t('poster') }}</button>
+      </div>
+    </section>
+    } @case ('data') {
+    <div class="grid">
+      <section class="card col">
+        <h2>{{ t('import') }}</h2>
+        <a class="btn" href="/assets/patients.xlsx" download>{{ t('sample') }} (XLSX)</a
+        ><button (click)="sample()">1 · {{ t('sample') }}</button
+        ><label
+          >2 · {{ t('upload') }} (CSV / XLSX)<input
+            type="file"
+            accept=".csv,.xlsx"
+            [disabled]="progress()==='pending'"
+            (change)="upload($event)"
+        /></label>
+        @if (preview(); as v) {
+        <b
+          >3 · {{ v.lines.length - errors() }} {{ t('valid') }} · {{ errors() }} {{ t('invalid') }}
+          · {{ duplicates() }} {{ t('duplicates') }}</b
+        >
+        <div class="scroll">
+          <table>
+            <tbody>
+              @for (x of v.lines.slice(0, 8); track x.row) {
+              <tr>
+                <td>{{ x.row }}</td>
+                <td>{{ x.name }}</td>
+                <td>{{ x.phone }}</td>
+                <td>{{ t(x.error ? 'invalid' : x.duplicate ? 'duplicates' : 'valid') }}</td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <button class="primary" [disabled]="!!progress()" (click)="commit()">
+          4 · {{ t('confirm') }}
+        </button>
+        @if (progress()) {
+        <progress
+          [attr.aria-label]="t('import')"
+          [value]="processed()"
+          [max]="v.lines.length"
+        ></progress>
+        <span dir="ltr">{{processed()}} / {{v.lines.length}}</span>
+        <span>5 · {{ t(progress()) }}</span>
+        } @if (report()) {
+        <button (click)="errorsFile()">{{ t('errors') }}</button>
+        } }
+      </section>
+      <section class="card col">
+        <h2>{{ t('export') }}</h2>
+        <button [disabled]="exporting()" (click)="export()">
+          {{ t(exporting() ? 'pending' : 'export') }}
+        </button>
+        @if (archive()) {
+        <a class="btn" [href]="archive()">{{ t('download') }} ZIP</a>
+        }
+      </section>
+    </div>
+    } @case ('audit') {
+    <section class="card col">
+      <input
+        [attr.aria-label]="t('action')"
+        [placeholder]="t('action')"
+        (input)="query.set($any($event.target).value)"
+      />
+      @for (r of matches(); track r.id) {
+      <div class="line between">
+        <code dir="ltr">{{ r.action }}</code
+        ><small
+          >{{ r.actor_role }} · {{ l.fmt(r.created_at, { dateStyle: 'medium', timeStyle: 'short' })
+          }}</small
+        >
+      </div>
+      } @empty {
+      <p>{{ t('empty') }}</p>
+      }
+    </section>
+    } @case ('messages') { @if(can('admin')){<clinic-whatsapp />}
+    <div class="grid">
+      <div class="card col">
+        <h2>{{ t('sent') }}</h2>
+        @for (m of rows(); track m.id) {
+        <div class="between line">
+          <a [routerLink]="['/patients', m.patient_id]">{{ templateLabel(m.template_key) }}</a
+          ><span class="chip grey">{{ t(m.status) }}</span>{{ l.clock(m.created_at) }}
+        </div>
+        } @empty {
+        <p>{{ t('empty') }}</p>
+        }
+      </div>
+      <section class="card col">
+        <h2>{{ t('inbox') }}</h2>
+        @for (m of inbox(); track m.id) {
+        <a class="line" [routerLink]="['/patients', m.patient_id]"
+          >{{ t(m.payload_summary) }} · {{ l.fmt(m.created_at) }}</a
+        >
+        } @empty {
+        <p>{{ t('empty') }}</p>
+        }
+      </section>
+    </div>
+    } }
+  </fieldset>
+</div>
+@if (section() === 'share') {
+<section class="paper poster">
+  <h1>{{ clinic()?.name }}</h1>
+  <h2>{{ t('bookNow') }}</h2>
+  <img [src]="qr()" alt="QR" />
+  <p dir="ltr">{{ link }}</p>
+</section>
+}

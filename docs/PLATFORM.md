@@ -1,0 +1,27 @@
+# Owner console and marketing site
+
+## Local walkthrough
+
+Run `npm run build:web` and `npm run demo` from the repository root with Node 24 and Docker Desktop. The demo binds to loopback. Use synthetic data only.
+
+1. Submit a request on the [marketing page](http://localhost:4202/). Arabic is the default. Add `?lang=en` for English.
+2. Run `npm run owner:code` in a second terminal for the local login and a one-time code. Sign in to the [owner console](http://localhost:4203/login). Run the command again for a fresh code if the 30-second window closes. Use `npm run owner:code -- sales` or `npm run owner:code -- support` for the limited roles.
+3. Under Demo requests, select the clinic, convert it to a trial, and choose a unique lowercase slug and a new admin email. The most recent local invite is in `.local/demo-inbox.json`. Open its link, enter that email and set a password. The clinic ID is included in the link. Keep the entire `.local` directory private.
+4. To test consent with the sample clinic, request access from Support access, then open the [clinic dashboard](http://localhost:4200/login) in another tab and use the demo button. Open Settings and Support access. Approve the request, return to the owner console, refresh and start the session. Allow the new dashboard tab. Revoke from the clinic banner to end access.
+5. Prices in this demo start at EGP 300, 600 and 900 per month. Amounts at the API boundary are integer piasters. Invoice payments are recorded manually. Demo messages stay local.
+
+## Swagger
+
+The [web demo API](http://127.0.0.1:4300/swagger/) shares data with all four sites. Use `POST /v1/platform/auth/login` with the owner email and password, then send its challenge and the current six-digit string to `POST /v1/platform/auth/mfa/verify`. Paste only the returned accessToken in **Authorize → platform**. The staff authentication field takes a clinic token. Each MFA code can be used once.
+
+The separate `npm run swagger` launcher on [port 3000](http://127.0.0.1:3000/swagger/) uses its own database. Get its credentials with `npm run owner:code -- --swagger`. Refresh and logout are for the configured browser origin with a secure cookie and X-Requested-With. Use the login flow to regenerate a Swagger token.
+
+## Deployment notes
+
+- Apply migrations 009 and 010 with the migration owner. It needs permission to set up roles and own the restricted database functions. Pre-create app_platform with NOBYPASSRLS if needed. Set a unique login password and enable LOGIN for that role through database administration. Keep it separate from app_user, app_worker and app_owner. Do not grant access to public clinic tables.
+- Provide DATABASE_URL_PLATFORM, a dedicated random PLATFORM_JWT_SECRET of at least 32 characters, and OWNER_APP_BASE_URL to the API. Use a secret manager. Provision an account using `npm run owner:create` with DATABASE_URL_MIGRATE, PLATFORM_JWT_SECRET, OWNER_EMAIL, OWNER_PASSWORD, OWNER_TOTP_SECRET and OWNER_ROLE. Enroll the base32 secret in an authenticator. Roles are owner, support and sales. No production passwords or TOTP secrets are seeded.
+- Serve all sites on separate HTTPS origins. Set OWNER_APP_BASE_URL, MARKETING_BASE, DASHBOARD_BASE, PUBLIC_BASE, CONTACT_WHATSAPP (international digits only) and API_ORIGIN on the web server. APP_BASE_URL on the API must match DASHBOARD_BASE. Set MARKETING_BASE during the web build for canonical URLs on prerendered pages. Review the sample terms and privacy copy. Set actual prices and limits, then activate the plans.
+- The owner proxy accepts platform paths only. Support opens a clinic dashboard via a single-use window handshake checked against the exact opener and origin. Access tokens stay in memory. Support requires a new approved request after ending a session. The token lasts at most 15 minutes or until consent expires, whichever comes first. Revocation is checked at the API on every request.
+- The API runs a serialized maintenance pass each minute. Billing notices and lead notifications use the platform.notifications outbox. Set PLATFORM_NOTIFY_URL to an HTTPS relay for email and WhatsApp, PLATFORM_NOTIFY_SECRET for bearer authentication, and OWNER_NOTIFY_EMAIL and OWNER_NOTIFY_WHATSAPP for owner delivery. The relay must deduplicate by Idempotency-Key and route event names to the appropriate templates. Without these settings, delivery remains pending. Configure the existing reset delivery integration separately for clinic invites.
+- Retention deletion is off by default. Review retention periods, backups, object versions and any holds before setting PLATFORM_RETENTION_ENABLED=true on the worker. Cancellation requires suspension and typed confirmation. Only cancelled clinics past their recorded deadline qualify. The worker removes patient records, clinical and billing details, jobs and current objects under the clinic prefix. It preserves the platform subscription, platform invoices, clinic directory, staff and audit trail. Storage needs prefix listing and object deletion rights. Object versions and backups require separate storage lifecycle rules. Review worker failures and the retention.redact audit event. A storage failure rolls back database work for retry but cannot undo object deletions already completed.
+- The update is additive. Before rollback, stop workers and back up the platform schema and related triggers. Restore a verified backup to roll back data. A code rollback alone cannot recover purged records.

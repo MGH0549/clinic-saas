@@ -1,0 +1,10 @@
+﻿revoke insert on clinics from app_user;
+revoke insert,update on clinics from app_worker;
+revoke all on support_grants,memberships,devices,idempotency_keys from app_worker;
+revoke insert,update on doctors,doctor_schedules,schedule_exceptions,services,service_doctors,queue_tickets,visits,visit_notes,medications,prescriptions,prescription_items,invoices,invoice_items,payments,expenses,daily_closings,clinic_counters,message_templates from app_worker;
+revoke update on inbound_messages from app_user,app_worker;
+revoke insert,update on users from app_user;
+grant insert(email,password_hash,name),update(password_hash,reset_hash,reset_until,failures,first_login,locked_until,last_totp,mfa_secret_enc,mfa_enabled,recovery) on users to app_user;
+alter table appointments add constraint held_fields check(status<>'held' or (hold_expires_at is not null and hold_hash is not null));
+alter table services add constraint positive_duration check(duration_minutes>0);
+alter table doctors add constraint positive_buffer check(buffer_minutes>=0);

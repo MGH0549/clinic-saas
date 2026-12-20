@@ -1,0 +1,8 @@
+{
+  "apiBase": "/v1",
+  "dashboardBase": "http://localhost:4200",
+  "publicBase": "http://localhost:4201",
+  "demoSlug": "demo",
+  "clinicId": "",
+  "sentryDsn": ""
+}

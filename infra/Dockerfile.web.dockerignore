@@ -1,0 +1,10 @@
+**
+!angular.json
+!package*.json
+!tsconfig*.json
+!apps/*/package.json
+!packages/*/package.json
+!infra/web.mjs
+!projects/**
+projects/openapi
+projects/e2e

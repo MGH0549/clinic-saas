@@ -1,0 +1,72 @@
+x-storage: &storage
+  S3_ENDPOINT: http://storage:9000
+  S3_REGION: us-east-1
+  S3_BUCKET: clinic
+  S3_ACCESS_KEY: clinic-test
+  S3_SECRET_KEY: ${SMOKE_SECRET}
+  CLAMAV_HOST: api
+services:
+  storage:
+    image: rustfs/rustfs@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
+    tmpfs: ["/data:mode=1777"]
+    environment:
+      RUSTFS_ACCESS_KEY: clinic-test
+      RUSTFS_SECRET_KEY: ${SMOKE_SECRET}
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: ${SMOKE_SECRET:?}
+      API_PASSWORD: ${SMOKE_SECRET:?}
+      WORKER_PASSWORD: ${SMOKE_SECRET:?}
+    volumes: ["./roles.sql:/docker-entrypoint-initdb.d/roles.sql:ro"]
+    tmpfs: [/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 3s
+      timeout: 2s
+      retries: 30
+  cache:
+    image: redis:8-alpine
+  migrate:
+    image: clinic-api:local
+    environment:
+      DATABASE_URL_MIGRATE: postgres://postgres:${SMOKE_SECRET}@db/postgres
+    command: ["node","packages/db/migrate.ts"]
+    depends_on:
+      db:
+        condition: service_healthy
+  worker:
+    image: clinic-api:local
+    command: ["node", "apps/worker/src/main.ts"]
+    environment:
+      NODE_ENV: test
+      DATABASE_URL_WORKER: postgres://app_worker:${SMOKE_SECRET}@db/postgres
+      <<: *storage
+      REDIS_URL: redis://cache:6379
+      JWT_ACCESS_SECRET: ${SMOKE_SECRET}
+      APP_BASE_URL: https://example.test
+      PUBLIC_BOOKING_BASE_URL: https://example.test
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      cache:
+        condition: service_started
+  api:
+    image: clinic-api:local
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      cache:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgres://app_user:${SMOKE_SECRET}@db/postgres
+      <<: *storage
+      REDIS_URL: redis://cache:6379
+      JWT_ACCESS_SECRET: ${SMOKE_SECRET}
+      APP_BASE_URL: https://example.test
+      PUBLIC_BOOKING_BASE_URL: https://example.test
+    healthcheck:
+      test: ["CMD","node","-e","Promise.all(['healthz','readyz'].map(async path=>{if(!(await fetch('http://localhost:3000/'+path)).ok)process.exit(1)}))"]
+      interval: 3s
+      timeout: 3s
+      retries: 20

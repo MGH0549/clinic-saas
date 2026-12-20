@@ -1,0 +1,5 @@
+{
+  "name": "@clinic/db",
+  "private": true,
+  "type": "module"
+}

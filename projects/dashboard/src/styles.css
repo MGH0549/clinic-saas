@@ -1,0 +1,257 @@
+.layout {
+  display: flex;
+  min-block-size: 100dvh;
+}
+.side {
+  inline-size: 220px;
+  flex: none;
+  background: white;
+  border-inline-end: 1px solid var(--line);
+  padding: 20px 14px;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  inset-block-start: 0;
+  block-size: 100dvh;
+  overflow: auto;
+  z-index: 4;
+}
+.side .brand {
+  padding: 4px 8px 18px;
+}
+.side nav {
+  gap: 4px;
+}
+.side a {
+  padding: 11px 14px;
+  border-radius: 10px;
+  color: #35504f;
+}
+.side a.on,
+.side a:hover {
+  background: var(--pale);
+  color: var(--deep);
+  font-weight: 600;
+  text-decoration: none;
+}
+.user {
+  margin-block-start: auto;
+  padding: 12px 8px;
+  gap: 4px;
+}
+.work {
+  flex: 1;
+  min-inline-size: 0;
+  padding: 12px 24px 24px;
+  gap: 16px;
+}
+.barTop {
+  border-block-end: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 14px;
+  padding-block-end: 6px;
+}
+.barTop button:first-child {
+  font-size: 18px;
+}
+.fold .side {
+  display: none;
+}
+.authPage {
+  min-block-size: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+.login {
+  inline-size: min(100%, 380px);
+  padding: 24px;
+  gap: 16px;
+}
+.login h1 {
+  font-size: 22px;
+}
+.login summary {
+  cursor: pointer;
+  color: var(--deep);
+}
+.login code {
+  overflow-wrap: anywhere;
+}
+.split {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.drawer {
+  inline-size: 300px;
+  flex: none;
+}
+.drawer header {
+  font-weight: 700;
+  font-size: 17px;
+}
+.drawer .between span:first-child,
+.muted {
+  color: var(--muted);
+}
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.filters input {
+  flex: 1;
+  min-inline-size: 140px;
+}
+.fields {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+}
+fieldset {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+input.fill {
+  inline-size: 100%;
+}
+.big {
+  font-size: 26px;
+}
+.title {
+  font-size: 22px;
+  font-weight: 700;
+}
+.card.flush {
+  padding: 0;
+  overflow: hidden;
+}
+.stack {
+  display: grid;
+  gap: 12px;
+}
+.card a:hover {
+  text-decoration: underline;
+}
+.tabs a {
+  cursor: pointer;
+}
+.stat {
+  font-size: 26px;
+  display: block;
+}
+.paper {
+  display: none;
+}
+summary {
+  cursor: pointer;
+}
+.bar {
+  background: var(--brand);
+  border-radius: 8px;
+  block-size: 12px;
+}
+@media (max-width: 879px) {
+  .work {
+    padding: 10px 14px;
+  }
+  .side {
+    position: fixed;
+    inset-inline-start: 0;
+    box-shadow: 0 0 0 100vmax #0b2b2944;
+    inset-block-start: 64px;
+    block-size: calc(100dvh - 64px);
+  }
+  .split {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .drawer {
+    inline-size: 100%;
+  }
+  .split .drawer {
+    order: -1;
+  }
+  .barTop {
+    font-size: 12px;
+  }
+  .filters > * {
+    flex: auto;
+  }
+  .filters h1 {
+    inline-size: 100%;
+  }
+  .filters input {
+    max-inline-size: 100%;
+  }
+  .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media print {
+  .side,
+  .barTop,
+  .toast,
+  .noprint,
+  ui-state {
+    display: none !important;
+  }
+  .work,
+  .layout {
+    display: block;
+    padding: 0;
+    background: white;
+  }
+  .paper {
+    display: block;
+  }
+  body,
+  html {
+    background: white;
+  }
+  .paper .card {
+    border: 0;
+  }
+  .paper img {
+    max-block-size: 60px;
+  }
+  .paper table {
+    font-size: 11pt;
+  }
+  .paper td {
+    white-space: normal;
+    padding: 4px;
+  }
+  .rx {
+    page: rx;
+  }
+  .receipt {
+    page: receipt;
+    max-inline-size: 72mm;
+    font-size: 11px;
+  }
+  .poster {
+    page: poster;
+    text-align: center;
+    padding-block: 35mm;
+  }
+  .poster img {
+    max-block-size: 145mm;
+    inline-size: 145mm;
+  }
+}
+@page rx {
+  size: A5;
+  margin: 10mm;
+}
+@page receipt {
+  size: 80mm 200mm;
+  margin: 4mm;
+}
+@page poster {
+  size: A4;
+  margin: 12mm;
+}

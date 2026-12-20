@@ -1,0 +1,1 @@
+{"private":true,"name":"clinic-contract","devDependencies":{"openapi-typescript":"7.13.0","typescript":"5.9.3"},"scripts":{"generate":"openapi-typescript ../../docs/openapi.json -o ../shared-data/api.generated.ts"}}

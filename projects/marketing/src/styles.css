@@ -1,0 +1,56 @@
+html {
+  scroll-behavior: smooth;
+}
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid white;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.warn {
+  display: none;
+  color: #a62525;
+}
+.checked :invalid + .warn {
+  display: block;
+}
+.best {
+  border: 2px solid #0f766e;
+}
+#pricing strong {
+  font-size: 24px;
+  color: #0f766e;
+}
+#pricing a {
+  margin-top: auto;
+}
+#pricing .grid {
+  margin-top: 24px;
+}
+#demo .heroGrid {
+  align-items: center;
+  gap: 32px;
+}
+#demo article {
+  line-height: 2;
+}
+.block {
+  scroll-margin-top: 60px;
+}
+@media (min-width: 900px) {
+  #features .grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
