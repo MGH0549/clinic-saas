@@ -65,7 +65,7 @@
     "otplib": "13.6.0",
     "pg": "8.23.1",
     "qrcode": "1.5.4",
-    "read-excel-file": "9.3.29",
+    "read-excel-file": "9.3.32",
     "rxjs": "7.8.2",
     "tslib": "2.9.1",
     "tsx": "4.23.16",
